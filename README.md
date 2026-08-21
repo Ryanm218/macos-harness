@@ -38,15 +38,25 @@ macos-harness <<'PY'
 frame = mac.see("Spotify")
 mac.key("cmd+k", app="Spotify")
 mac.type("Alessia Cara", app="Spotify")
-mac.click(640, 420, app="Spotify")
 
 item = mac.ax.at(640, 420, app="Spotify")
+mac.ax.perform(item["element_index"], "AXPress")
+
+# Coordinate fallback when the target has no AXPress action:
+# mac.click(640, 420, app="Spotify", pointer_move=True)
 mac.script('tell application "Spotify" to play')
 
 print(browser.page_info())
 print(list(Path.home().iterdir()))
 PY
 ```
+
+Prefer `AXPress` when the target exposes it. On macOS 26, the default
+PID-targeted `mac.click()` transport may have no effect and emits a warning.
+For a visible, unobscured coordinate target, pass `pointer_move=True`; the
+harness verifies the topmost owner, briefly moves the physical cursor, posts
+through the HID tap, and restores the cursor. It fails closed if ownership
+cannot be resolved or another application covers the point.
 
 Think in `see`, `key`, `type`, `click`, `ax`, and `script`. `browser`, `Path`, and
 `subprocess` are ready in the same Python process.
