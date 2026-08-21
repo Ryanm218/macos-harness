@@ -42,10 +42,12 @@ Think in six verbs: `see`, `key`, `type`, `click`, `ax`, `script`.
 frame = mac.see("Spotify")
 mac.key("cmd+k", app="Spotify")
 mac.type("Alessia Cara", app="Spotify")
-mac.click(640, 420, app="Spotify")
 
 item = mac.ax.at(640, 420, app="Spotify")
 mac.ax.perform(item["element_index"], "AXPress")
+
+# Coordinate fallback when the target has no AXPress action:
+# mac.click(640, 420, app="Spotify", pointer_move=True)
 
 mac.script('tell application "Spotify" to play')
 ```
@@ -59,10 +61,11 @@ helpers when a short program can resolve the task.
    inspect that context and correlate stable fields; a loose text hit is not enough.
 2. Use `mac.script()` for a known exact, focus-safe app command.
 3. Otherwise use `mac.see(app)` and vision.
-4. Prefer a known keyboard route; use a verified coordinate for a visible,
-   low-risk target.
-5. Use targeted `mac.ax` only when semantic identity or state matters. Do not dump
-   a full AX tree before trying the direct route.
+4. Prefer a known keyboard route.
+5. For a control identified from the latest screenshot, try targeted `mac.ax` and
+   use `AXPress` when the element exposes it. Do not dump a full AX tree first.
+6. If no `AXPress` action exists, use `mac.click(..., pointer_move=True)` only for
+   a visible, unobscured, low-risk target. Stop if ownership validation fails.
 
 After a failed verified burst, switch mode or stop. Never repair uncertainty with
 repeated keys, clicks, deletion loops, or bulk input.
@@ -72,7 +75,11 @@ repeated keys, clicks, deletion loops, or bulk input.
 - Input targets an already-running app PID and never requests activation or raise.
 - A background target becoming frontmost raises `FocusChangedError`; never
   manipulate focus to restore it.
-- `mac.click()` is raw PID-targeted input. It never guesses an AX action.
+- The default `mac.click()` path is raw PID-targeted input and never guesses an AX
+  action. On macOS 26 that transport may have no effect and emits a warning.
+- `mac.click(..., pointer_move=True)` verifies the topmost owner before and after
+  moving the physical cursor, posts through the HID tap, and restores the cursor.
+  It raises `MacOSError` instead of clicking an occluding or unknown application.
 - The animated pointer is click-through and never moves the physical cursor.
 - `mac.move()` moves only that pointer; it cannot produce native hover.
 - Inactive apps may reject raw clicks. After one verified failure, switch mode.
